@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- This page may load its own files and nothing else, and it may not send anything anywhere. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src blob:; form-action 'none'; base-uri 'none'">
+  <title>Retake: a teleprompter that records you</title>
+  <meta name="description" content="Read your script, record yourself, redo any part, and save one video. Free, in your browser, with nothing uploaded.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<main id="app">
+  <section id="stage" tabindex="-1" aria-label="Script">
+    <div id="tally"></div>
+    <div id="glass"><div id="column"><div id="roll"></div></div></div>
+    <div id="count" hidden></div>
+    <ul id="keys">
+      <li><b>Space</b> record, pause, resume</li>
+      <li><b>Enter</b> finish</li>
+      <li><b>↑ ↓</b> faster, slower</li>
+      <li><b>← →</b> back or ahead a sentence</li>
+    </ul>
+    <figure id="camera">
+      <div id="picture">
+        <span>Camera is off</span>
+        <video id="live" autoplay muted playsinline hidden></video>
+        <div id="eyes" hidden>Eyes on this line</div>
+      </div>
+      <div id="level" hidden><i id="levelBar"></i></div>
+      <figcaption id="caption" hidden><span id="mic">Say something to check the mic</span><button type="button" id="cameraOff">Turn off</button></figcaption>
+    </figure>
+    <div id="mini" role="toolbar" aria-label="Script controls">
+      <button type="button" id="miniGo">Start</button>
+      <button type="button" id="miniTop">Back to the top</button>
+      <span class="step"><button type="button" id="miniSlower" aria-label="Slower">−</button><output id="miniSpeed">100%</output><button type="button" id="miniFaster" aria-label="Faster">+</button></span>
+    </div>
+  </section>
+  <div id="away" hidden><p>Your script is floating on top of your other windows.</p><button type="button" id="bringBack">Bring it back</button></div>
+
+  <nav id="strip" aria-label="Sections"><div id="bar"><i id="played"></i></div><div id="segments"></div></nav>
+
+  <footer id="deck">
+    <div class="row" data-in="idle pause">
+      <h1>Retake</h1>
+      <p id="info" role="status"></p>
+      <div class="row" id="tools" data-in="idle">
+        <button type="button" id="openTakes" hidden></button>
+        <button type="button" id="openScripts">Edit script</button>
+        <button type="button" id="float" title="Keep the script on top while another site or app records you">Float on top</button>
+        <button type="button" id="openSettings">Settings</button>
+        <button type="button" id="fullScreen">Full screen</button>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" id="record" class="red big" data-in="idle">Turn on camera</button>
+      <button type="button" id="rehearse" class="big" data-in="idle">Rehearse</button>
+      <button type="button" id="cancel" class="big" data-in="count" hidden>Cancel</button>
+      <button type="button" id="hold" class="big" data-in="roll pause" hidden>Pause</button>
+      <button type="button" id="finish" class="red big" data-in="roll pause" hidden>Finish</button>
+      <button type="button" id="startOver" class="big" data-in="pause" hidden>Start over</button>
+      <p id="busy" data-in="busy" hidden>Finishing the take…</p>
+      <p id="time"><b id="now">0:00</b> <span id="outOf"></span></p>
+      <fieldset id="mode" data-in="idle">
+        <legend class="hidden">What to record</legend>
+        <label><input class="hidden" type="radio" name="mode" id="modeAll" value="all" checked><span>Whole script</span></label>
+        <label><input class="hidden" type="radio" name="mode" id="modeOne" value="one"><span>One section at a time</span></label>
+      </fieldset>
+      <div id="tune" data-in="idle pause">
+        <div class="step" role="group" aria-label="Speed"><span>Speed</span><button type="button" id="slower" aria-label="Slower">−</button><output id="speed">100%</output><button type="button" id="faster" aria-label="Faster">+</button></div>
+        <div class="step" role="group" aria-label="Text size"><span>Text</span><button type="button" id="smaller" aria-label="Smaller text">−</button><output id="size">44</output><button type="button" id="bigger" aria-label="Bigger text">+</button></div>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<section id="review" aria-label="Takes" hidden>
+  <header><h2 id="takeName" tabindex="-1"></h2><p id="facts"></p><button type="button" id="back">Back to script</button></header>
+  <div id="columns">
+    <div>
+      <video id="player" controls controlslist="nodownload" playsinline></video>
+      <div id="actions" class="row"></div>
+      <p id="message" role="status"></p>
+      <div id="finishing">
+        <div class="line"><label for="fileName">File name</label><span class="field"><input id="fileName" spellcheck="false" autocomplete="off"><span id="extension">.mp4</span></span></div>
+        <div class="line"><span>Ends at</span><span class="step"><button type="button" id="endEarlier" aria-label="End half a second earlier">−</button><output id="endsAt"></output><button type="button" id="endLater" aria-label="End half a second later">+</button></span><button type="button" id="cutSilence">Cut the silence at the end</button></div>
+        <div class="line"><span>Captions</span><button type="button" id="saveCaptions">Save captions (.srt)</button></div>
+      </div>
+    </div>
+    <div id="takes"></div>
+  </div>
+</section>
+
+<dialog id="scripts" aria-label="Scripts">
+  <div id="picker">
+    <h2>Start from a template</h2>
+    <p>Fill in the [blanks], then change anything you like.</p>
+    <div id="cards"></div>
+    <button type="button" id="pickerBack">Back</button>
+  </div>
+  <div id="writer" hidden>
+    <div class="row" id="writerTop">
+      <h2>Script</h2>
+      <select id="which" aria-label="Choose a script"></select>
+      <button type="button" id="newScript">New script</button>
+      <button type="button" id="writerDone" class="red">Done</button>
+    </div>
+    <div id="desk">
+      <div>
+        <label id="nameLine">Name <input id="scriptName" autocomplete="off"></label>
+        <textarea id="text" aria-label="Script" spellcheck="true"></textarea>
+        <p class="hint">Start each section with its time and name, like “0:20 to 1:00, Best work”. The name shows as a small label, not as words to read. Changes are saved as you type.</p>
+      </div>
+      <div id="coach" aria-label="Time check"></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">Settings</h2>
+  <label>Camera <select id="cameras"><option value="">Turn camera on first</option></select></label>
+  <label>Microphone <select id="microphones"><option value="">Turn camera on first</option></select></label>
+  <label>Video shape <select id="shape"><option value="wide">Wide, 16:9</option><option value="tall">Tall, 9:16</option><option value="square">Square, 1:1</option></select></label>
+  <label>Video size <select id="quality"><option value="720">720p, about 20 MB a minute</option><option value="1080">1080p, about 40 MB a minute</option></select></label>
+  <label>Countdown <select id="countdown"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+  <label>Line width <input type="range" id="width" min="9" max="24" step="0.5"></label>
+  <label class="tick"><input type="checkbox" id="autoStop"> Stop recording when the script ends</label>
+  <label class="tick"><input type="checkbox" id="wait"> Wait when I stop talking (needs the mic)</label>
+  <label class="tick"><input type="checkbox" id="hidePicture"> Hide my picture while recording</label>
+  <label class="tick"><input type="checkbox" id="mirror"> Mirror the words, for a glass prompter</label>
+  <div class="row" id="settingsEnd"><button type="button" id="settingsDone">Done</button><a href="https://github.com/surajxnayak/retake/blob/main/docs/guide.md" target="_blank" rel="noopener">User guide</a></div>
+</dialog>
+
+<script src="js/script.js"></script>
+<script src="js/scroll.js"></script>
+<script src="js/captions.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/video.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

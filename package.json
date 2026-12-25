@@ -1,0 +1,20 @@
+{
+  "name": "retake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A teleprompter that records you, in the browser. Read a timed script, redo any part, and save one video.",
+  "license": "MIT",
+  "author": "Suraj Nayak",
+  "homepage": "https://surajxnayak.github.io/retake/",
+  "repository": { "type": "git", "url": "git+https://github.com/surajxnayak/retake.git" },
+  "bugs": "https://github.com/surajxnayak/retake/issues",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:quick": "node --test tests/script.test.js tests/scroll.test.js tests/captions.test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0"
+  }
+}
