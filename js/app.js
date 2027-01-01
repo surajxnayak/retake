@@ -1030,6 +1030,8 @@
   showSettings();
   setStateAndRender();
   takeStore.all().then(list => { takes = [...list, ...takes]; refresh(); }, () => { kept = false; });
+  // Lets Retake open without internet next time. Browsers don't offer this to a page opened from a folder, which needs no internet anyway.
+  if (location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js').catch(() => {});
 
   function setStateAndRender() {
     plan = parseScript(doc.text);

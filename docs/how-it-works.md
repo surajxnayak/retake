@@ -11,6 +11,7 @@ Retake is one HTML page with plain CSS and JavaScript. There is no framework, no
 | [`js/store.js`](../js/store.js) | Keeps scripts, settings and takes in the browser |
 | [`js/templates.js`](../js/templates.js) | The tour and the templates |
 | [`js/app.js`](../js/app.js) | Everything on the screen |
+| [`sw.js`](../sw.js) | Keeps a copy of Retake's files for when there is no internet |
 
 The first three never touch the page, so the quick tests run them in Node.
 
@@ -70,6 +71,12 @@ A cut is only a number stored with the take. It is applied when you save or join
 
 Scripts and settings are in `localStorage`. Takes are in `IndexedDB`. Both belong to the browser and the address you opened Retake from.
 
+## Without internet
+
+On the first visit, a [service worker](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API) (`sw.js`) saves Retake's own files in the browser, about 1 MB. After that, each file comes from the internet if there is a connection, and from the saved copy if there is not. So you always get the newest version when you are online.
+
+If you add a file that the page uses, add it to the list in `sw.js`. A test fails if you forget.
+
 ## Tests
 
-`npm run test:quick` covers timing, scrolling and captions. `npm test` also opens the real page in Chrome with a pretend camera and microphone. It records, pauses, redoes, joins, cuts and saves, then reads the saved files back to check their length, size and sound.
+`npm run test:quick` covers timing, scrolling and captions. `npm test` also opens the real page in Chrome with a pretend camera and microphone. It records, pauses, redoes, joins, cuts and saves, then reads the saved files back to check their length, size and sound. One test switches the server off first, to check that all of this works without internet.

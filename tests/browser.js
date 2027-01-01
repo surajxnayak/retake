@@ -49,7 +49,7 @@ async function openRetake({ memory, voice, format, viewport = { width: 1440, hei
   const page = await context.newPage(), errors = [], requests = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
-  page.on('request', request => requests.push(request.url()));
+  context.on('request', request => requests.push(request.url()));             // the page's requests, and the offline worker's
   if (memory) await page.addInitScript(data => { if (!localStorage.retake) localStorage.retake = JSON.stringify(data); }, memory);
   // Which format a browser records depends on the computer: Chrome makes MP4 on Mac and Windows, and WebM on Linux,
   // where it has no AAC sound. Asking for a format here lets every computer test both.
@@ -88,6 +88,7 @@ async function openRetake({ memory, voice, format, viewport = { width: 1440, hei
         width: await video.getDisplayWidth(), height: await video.getDisplayHeight(), codec: await video.getCodec()
       };
     }, data.toString('base64')),
+    unplug: () => { server.close(); server.closeAllConnections(); },
     close: async () => { await browser.close(); server.close(); }
   };
 }

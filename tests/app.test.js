@@ -1,5 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
 const { openRetake, voiceFile } = require('./browser.js');
 
 const SHORT = '0:00 to 0:03, One\nThis is the first part.\n\n0:03 to 0:06, Two\nThis is the second part.';
@@ -39,6 +40,35 @@ inBrowser('works when index.html is opened straight from a folder', { fromFile: 
   await page.keyboard.press('Enter');
   await review();
   assert.match(await text('#takeName'), /Whole script, take 1/);
+});
+
+test('the offline copy has every file that Retake uses', () => {
+  const root = path.join(__dirname, '..');
+  const kept = new Function('self', fs.readFileSync(path.join(root, 'sw.js'), 'utf8') + '; return FILES;')({ addEventListener() {} });
+  const used = ['css', 'js', 'icons', 'vendor'].flatMap(folder => fs.readdirSync(path.join(root, folder), { recursive: true }).map(file => `${folder}/${file}`.replaceAll('\\', '/')))
+    .filter(file => path.extname(file));
+  assert.deepEqual([...kept].sort(), ['./', 'icon.svg', 'manifest.webmanifest', ...used].sort());
+});
+
+test('opens, records and joins with no internet, after one visit', { timeout: 90000 }, async () => {
+  const retake = await openRetake({ memory: memory(SHORT, { mode: 'one' }) });
+  try {
+    const { page, unplug, cameraOn, record, review } = retake;
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    unplug();
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('#app').dataset.state === 'idle');
+    assert.equal(await page.evaluate(() => fetch('js/app.js?new').then(() => 'answered', () => 'no answer')), 'no answer');   // the page may not fetch, online or off
+    await cameraOn();
+    await record();
+    await review();
+    await page.click('#actions button:has-text("Next: Two")');
+    await record();
+    await review();
+    await page.click('#actions button:has-text("Join the 2 sections")');
+    await page.waitForFunction(() => /^Joined video 1$/.test(document.querySelector('#takeName').textContent));
+    assert.equal(await page.evaluate(() => document.fonts.check('16px "Atkinson Hyperlegible Next"')), true);
+  } finally { await retake.close(); }
 });
 
 inBrowser('a template becomes a script with a time check, and survives a reload', {}, async ({ page, text }) => {

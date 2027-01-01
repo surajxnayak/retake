@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Opens without internet after the first visit, and can be installed as an app
+- Shows a title, a description and a picture when the link is shared
+
 ## 1.0.0 (2026-12-25)
 
 First public version.

@@ -75,7 +75,11 @@ Videos are saved as MP4 where the browser can record it, and as WebM where it ca
 
 ## Use it without internet
 
-Download this project (**Code**, then **Download ZIP**), unzip it, and open `index.html` in Chrome. There is nothing to install.
+Open [Retake](https://surajxnayak.github.io/retake/) once, and it keeps a copy of itself in your browser. After that it opens without internet, at the same address.
+
+To give it its own window and icon, press the install button at the right of Chrome's address bar.
+
+You can also download this project (**Code**, then **Download ZIP**), unzip it, and open `index.html` in Chrome.
 
 ## Good to know
 
